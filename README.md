@@ -1,13 +1,15 @@
 # Compile
 
-from the root folder:
+from the root folder if it's the first time compiling:
+```bash
+mvn install -P CompileOnly -Dskip.yarn=false
+```
+Or if you already compiled other times:
 ```bash
 mvn install -P CompileOnly
 ```
 
-
 Repeat this after each code modification.
-
 # Executing
 Open 4 terminals in the root folder.
 
