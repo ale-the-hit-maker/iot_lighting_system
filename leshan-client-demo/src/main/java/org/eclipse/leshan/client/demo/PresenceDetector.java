@@ -37,44 +37,53 @@ import java.awt.event.ActionEvent;
 import java.awt.Container;
 import java.awt.GridLayout;
 import java.awt.EventQueue;
+import javax.swing.JCheckBox;
 
 public class PresenceDetector extends BaseInstanceEnabler {
     static final int OBJECT_ID_PRESENCE_DETECTOR = 33000;
-    static final int OBJECT_ID = 33000;
+    static final int OBJECT_ID = 33000; // LWM2M type of object, 33000 = presence detector
     // Static values for resource items
-    private static final int RES_POWER = 30000;
-    private static final int RES_PRESENCE = 30001;
-    private static final List<Integer> supportedResources =
+    private static final int RES_POWER = 30000; // LWM2M resource for on/off
+    private static final int RES_PRESENCE = 30001; // LWM2M resource for presence
+    private static final List<Integer> supportedResources = // array of the resources that the client offers to the server 
      Arrays.asList(
              RES_POWER
            , RES_PRESENCE
            );
-    // Variables storing current values.
 
-    private boolean vPower = false;
-    private boolean vPresence = false;
+    // VARIABLES TO STORE CURRENT VALUES
+    private boolean vPower = false; // current power status (on or off)
+    private boolean vPresence = false; // current presence status (is there a human detected?)
 
-    //
-    // 2IMN15:  TODO  :  fill in
-    //
+	// filled in ------------------------------------------------------------------------------------------------------
     // Add state variables for interaction with the user (GUI, CLI, sensor.)
+	private JFrame guiFrame;
+	private JCheckBox checkboxbPresence;
+    // filled in ------------------------------------------------------------------------------------------------------
+
     
-    
-    public PresenceDetector() {
-	//
-	// 2IMN15:  TODO  :  fill in
-	//
-	// Create an interface to enable presence detection
-	// Options:
-	// *  GUI     (see DemandResponse.java for an Swing/AWT example)
-	// *  external application
-	// *  ...
-	//
-	// Call "setPresence(bool)" to inform observers.
+    public PresenceDetector() { // class constructor
+	// FILLED IN ------------------------------------------------------------------------------------------------------
+
+	// Creates an graphical user interface to simulate presence detection.
+	// the window contains a checkbox that can be toggled in order to set the presence of a person to true or false respectively. 
+
+	// CHECKBOX
+	this.checkboxbPresence = new JCheckBox("Presence detected"); // creation of the CheckBox object in the 
+	this.checkboxbPresence.addActionListener(evt -> setPresence(checkboxbPresence.isSelected())); // add action listener so that every time that the checkbox state changes the setPresence function is called
+	
+	// WINDOW
+	this.guiFrame = new JFrame("Presence Detector"); // create the window with its title
+	this.guiFrame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // closing the window stops the whole client
+	this.guiFrame.add(checkboxbPresence); // put the checkbox inside the window
+	this.guiFrame.pack(); // resize the window to fit content
+	EventQueue.invokeLater(() -> guiFrame.setVisible(true)); // show the window from the GUI thread
+	
+	// FILLED IN ------------------------------------------------------------------------------------------------------
     }
 
     @Override
-    public synchronized ReadResponse read(ServerIdentity identity, int resourceId) {
+    public synchronized ReadResponse read(ServerIdentity identity, int resourceId) { // for the server to read the value of a resource exposed by the presence detector
 	switch (resourceId) {
 	case RES_POWER:
 	    return ReadResponse.success(resourceId, vPower);
@@ -114,14 +123,14 @@ public class PresenceDetector extends BaseInstanceEnabler {
     private synchronized void setPower(boolean value) {
 	if (vPower != value) {
 	    vPower = value;
-	    fireResourceChange(RES_POWER);
+	    fireResourceChange(RES_POWER); // to notify leshan that the value of a resource has changed so that if it is observing it it knows about the resource change and can read it again
 	}
     }
     
     private synchronized void setPresence(boolean value) {
 	if (vPresence != value) {
 	    vPresence = value;
-	    fireResourceChange(RES_PRESENCE);
+	    fireResourceChange(RES_PRESENCE); // to notify leshan that the value of a resource has changed so that if it is observing it it knows about the resource change and can read it again
 	}
     }
     
