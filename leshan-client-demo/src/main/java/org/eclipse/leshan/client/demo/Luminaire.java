@@ -64,20 +64,41 @@ public class Luminaire extends BaseInstanceEnabler {
     private long vDimLevel = 0;
 
     //
-    // 2IMN15:  TODO  :  fill in
-    //
+    // FILLED IN --------------------------------
+    
+    private JFrame guiFrame;
+    private JLabel powerLabel;
+    private JLabel dimLabel;
     // Add state variables for the user interface.
     
     public Luminaire() {
-	//
-	// 2IMN15:  TODO  :  fill in
-	//
-	// Create an interface to display the luminaire state.
-	// Options:
-	// *  GUI     (see DemandResponse.java for an Swing/AWT example)
-	// *  external application
-	// *  ...
-	//
+	
+    	
+	// FILLED IN --------------------------------------------------
+    	
+    	// initializing state variables for user interface
+    	powerLabel = new JLabel("Power: OFF");
+    	dimLabel = new JLabel("Dim level: 0%");
+    	
+    	
+    	// creating Java Swing user interface
+    	guiFrame = new JFrame("Luminaire");
+    	
+    	// EXIT_ON_CLOSE ends the process together with the window, so that the Luminaire device deregisters itself from the server
+    	guiFrame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+    	
+    	guiFrame.setLayout(new GridLayout(2, 1));
+    	
+    	
+    	guiFrame.add(powerLabel);
+    	guiFrame.add(dimLabel);
+    	guiFrame.setSize(300, 120);
+    	EventQueue.invokeLater(() -> guiFrame.setVisible(true));
+    	
+    	
+    	
+    	
+    // -------------------------------------------------------------
 
     }
 
@@ -137,11 +158,20 @@ public class Luminaire extends BaseInstanceEnabler {
     private synchronized void setPower(boolean value) {
 	if (vPower != value) {
 	    vPower = value;
-	    //
-	    // 2IMN15:  TODO  :  fill in
-	    //
-	    // RoomControl has change the power.
-	    // Update the UI.
+
+	    // FILLED IN -----------------------
+	    
+	    // RoomControl has changed the power, updating UI labels
+	    
+	    // The state update of the user interface elements is left to Swing thread, and not to the network thread
+	    // who receives and handle the CoAP write request.
+	    
+	    // This because Swing is not thread safe : If we changed the label here while the Swing
+	    // thread was drawing it, the window could show a wrong or outdated value.
+	    
+	    EventQueue.invokeLater(() -> powerLabel.setText("Power: " + (value ? "ON" : "OFF")));
+	    
+	    // ---------------------------------
 	    fireResourceChange(RES_POWER);
 	}
     }
@@ -163,11 +193,14 @@ public class Luminaire extends BaseInstanceEnabler {
     private synchronized void setDimLevel(long value) {
 	if (vDimLevel != value) {
 	    vDimLevel = value;
-	    //
-	    // 2IMN15:  TODO  :  fill in
-	    //
-	    // RoomControl has change the dim level.
-	    // Update the UI.
+	    
+	    // FILLED IN ---------------------------------
+	    
+	    // RoomControl has changed the dim level, updating UI
+	    
+	    EventQueue.invokeLater(() -> dimLabel.setText("Dim level: " + value + "%"));
+	    
+	    // --------------------------------------------
 	    fireResourceChange(RES_DIM_LEVEL);
 	}
     }

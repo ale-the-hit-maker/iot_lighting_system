@@ -33,32 +33,113 @@ public class RoomControl {
     //
     private static LeshanServer lwServer;
 
-    //
-    // 2IMN15:  TODO  : fill in
-    //
+    
+    // FILLED IN -----------------------------------------------
+   
     // Declare variables to keep track of the state of the room.
-    //
+    
+    // Peak power of each registered luminaire
+    private static Map<String, Integer> peakPowerMap;
+    // Sum of the peak power of all registered luminaires
+    private static int maxPeakRoomPower;
+    // Power limit set by demand response, -1 if not received yet
+    private static int allowedPower;
+    // Presence detected value
+    private static boolean presence;
+    
+    // ---------------------------------------------------------
     
     public static void Initialize(LeshanServer server)
     {
 	// Register the LWM2M server object for future use
-	lwServer = server;
-
-	// 2IMN15:  TODO  : fill in
-	//
+		lwServer = server;
+	
+	// FILLED IN --------------------------------------
+		
 	// Initialize the state variables.
+	
+		peakPowerMap = new HashMap<>();
+		maxPeakRoomPower = 0;
+		allowedPower = -1; 
+		presence = false;
+	
+	
+	// ------------------------------------------------
 
     }
 
-    //
+    // FILLED IN -------------------------------------
     // Suggested support methods:
     //
-    // * set the dim level of all luminaires.
-    // * set the power flag of all luminaires.
-    // * show the status of the room.
-
     
-    public static void handleRegistration(Registration registration)
+    private static int calculateDimLevel() {
+    	
+    	// If we haven't received yet an energetic budget we can put the dim level to max
+    	// the case 'maxPeakRoomPower == 0' avoids dividing by zero in the operation below,
+    	// when we don't have any device registered yet
+    	if (allowedPower < 0 || maxPeakRoomPower == 0) {
+            return 100;
+        }
+    	// Calculate the dim level according to maximum room peak power and the allowed power stated by demandResponse
+        return Math.min(100, allowedPower * 100 / maxPeakRoomPower);
+    }
+    
+    private static void setDimAll() {
+    	
+    	int dimLevel = calculateDimLevel();
+        for (String endpoint : peakPowerMap.keySet()) {
+        	
+        	// Get the registration (address included) of this luminaire, from its endpoint
+            Registration luminaire = lwServer.getRegistrationService().getByEndpoint(endpoint);
+            if (luminaire != null) {
+            	// writing dim level value on the corresponding resource
+                writeInteger(luminaire, Constants.LUMINAIRE_ID, 0, Constants.RES_DIM_LEVEL, dimLevel);
+            }   
+        }
+    	
+    }
+    
+    private static void setPowerAll() {
+    	
+    	for (String endpoint : peakPowerMap.keySet()) {
+            Registration luminaire = lwServer.getRegistrationService().getByEndpoint(endpoint);
+            if (luminaire != null) {
+            	// writing the power flag value on the corresponding resource
+                writeBoolean(luminaire, Constants.LUMINAIRE_ID, 0, Constants.RES_POWER, presence);
+            }   
+        }
+    	
+    }
+    
+    
+    private static void showStatus() {
+    	System.out.println("--- Room status ---");
+        System.out.println("Presence: " + presence);
+        System.out.println("Luminaires (W): " + peakPowerMap);
+        System.out.println("Maximum peak room power: " + maxPeakRoomPower + " W");
+        System.out.println("Allowed power: " + (allowedPower < 0 ? "no limit" : allowedPower + " W"));
+        System.out.println("Dim level: " + calculateDimLevel() + "%");
+    }
+    
+   
+    // --------------------------------------------------------------------------------------------------------
+    
+    
+    
+    
+    private static ObserveResponse observe(Registration registration, int objectId, int instanceId, int resourceId) throws InterruptedException {
+		
+    	ObserveRequest request = new ObserveRequest(objectId, instanceId, resourceId);
+        ObserveResponse response = lwServer.send(registration, request, 1000);
+    	
+    	return response;
+    }
+    
+    
+    
+    
+    
+    public synchronized static void handleRegistration(Registration registration)
     {
         // Check which objects are available.
         Map<Integer,org.eclipse.leshan.core.LwM2m.Version> supportedObject =
@@ -67,63 +148,105 @@ public class RoomControl {
         if (supportedObject.get(Constants.PRESENCE_DETECTOR_ID) != null) {
 	    System.out.println("Presence Detector");
 
-	    //
-	    // 2IMN15:  TODO  :  fill in
-	    //
+	    // FILLED IN -----------------------------------------------
+	  
 	    // Process the registration of a new Presence Detector.
+	    
+	    // Observe the presence state: the response contains its current value
+		try {
+		    ObserveResponse response = observe(registration, Constants.PRESENCE_DETECTOR_ID, 0, Constants.RES_PRESENCE);
+		    if (response != null && response.isSuccess()) {
+		        presence = (Boolean) ((LwM2mResource) response.getContent()).getValue();
+		    }   
+		} catch (Exception e) {
+		    System.out.println("Observe request failed for Presence Detector.");
+		}
+	    
+	    // ---------------------------------------------------------
         }
 
         if (supportedObject.get(Constants.LUMINAIRE_ID) != null) {
 	    System.out.println("Luminaire");
 
-	    //
-	    // 2IMN15:  TODO  :  fill in
-	    //
+	    // FILLED IN --------------------------------------------------
+
 	    // Process the registration of a new Luminaire.
+	    
+	    // Store the peak power: it cannot be read anymore after deregistration
+        int peakPower = readInteger(registration, Constants.LUMINAIRE_ID, 0, Constants.RES_PEAK_POWER);
+        peakPowerMap.put(registration.getEndpoint(), peakPower);
+        maxPeakRoomPower += peakPower;
+
+	    // ------------------------------------------------------------
         }
 
         if (supportedObject.get(Constants.DEMAND_RESPONSE_ID) != null) {
 	    System.out.println("Demand Response");
 	    //
 	    // The registerDemandResponse() method contains example code
-	    // on how handle a registration. 
-	    //
-	    int powerBudget = registerDemandResponse(registration);
+	    // on how handle a registration.
+	    allowedPower = registerDemandResponse(registration);
         }
 
-	//  2IMN15: don't forget to update the other luminaires.
+        // The new device may change the state of all luminaires.
+        // The dim level goes first, so they never switch on above the limit.
+        setDimAll();
+        setPowerAll();
+        showStatus();
+        
     }
     
 
-    public static void handleDeregistration(Registration registration)
+    public synchronized static void handleDeregistration(Registration registration)
     {
-	//
-	// 2IMN15:  TODO  :  fill in
-	//
+	// FILLED IN ------------------------------------------------
+
 	// The device identified by the given registration will
 	// disappear.  Update the state accordingly.
+    	
+	// remove() returns null if the device was not a luminaire
+    Integer peakPower = peakPowerMap.remove(registration.getEndpoint());
+    if (peakPower != null) {
+        maxPeakRoomPower -= peakPower;
+        // Fewer luminaires share the allowed power
+        setDimAll();
+        showStatus();
+    }
+    		
+    	
+    // ----------------------------------------------------------
     }
     
-    public static void handleObserveResponse(SingleObservation observation,
+    public synchronized static void handleObserveResponse(SingleObservation observation,
 					     Registration registration,
 					     ObserveResponse response)
     {
         if (registration != null && observation != null && response != null) {
-	    //
-	    // 2IMN15:  TODO  :  fill in
-	    //
+        	
+	    // FILLED IN -------------------------------------------------
+        	
 	    // When the registration and observation are known,
 	    // process the value contained in the response.
-	    //
-	    // Useful methods:
-	    //    registration.getEndpoint()
-	    //    observation.getPath()
 	    
-
-	    // For processing an update of the Demand Response object.
-	    // It contains some example code.
-	    int newPowerBudget = observedDemandResponse(observation, response);
-	    
+	    	// Presence changed: switch all luminaires on or off
+	        LwM2mPath path = observation.getPath();
+	        if (path.getObjectId() == Constants.PRESENCE_DETECTOR_ID
+	                && path.getResourceId() == Constants.RES_PRESENCE) {
+	            presence = (Boolean) ((LwM2mResource) response.getContent()).getValue();
+	            setPowerAll();
+	            showStatus();
+	        }   
+	            
+	        // Power limit changed: dim all luminaires (-1 means another resource changed)
+	        int newPowerBudget = observedDemandResponse(observation, response);
+	        if (newPowerBudget != -1) {
+	            allowedPower = newPowerBudget;
+	            setDimAll();
+	            showStatus();
+	        }  
+        
+        // ------------------------------------------------------------
+        	
         }
     }
 
