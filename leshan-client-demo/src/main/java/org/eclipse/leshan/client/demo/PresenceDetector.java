@@ -55,11 +55,11 @@ public class PresenceDetector extends BaseInstanceEnabler {
     private boolean vPower = false; // current power status (on or off)
     private boolean vPresence = false; // current presence status (is there a human detected?)
 
-	// filled in ------------------------------------------------------------------------------------------------------
+	// FILLED IN ------------------------------------------------------------------------------------------------------
     // Add state variables for interaction with the user (GUI, CLI, sensor.)
 	private JFrame guiFrame;
 	private JCheckBox checkboxbPresence;
-    // filled in ------------------------------------------------------------------------------------------------------
+    // FILLED IN ------------------------------------------------------------------------------------------------------
 
     
     public PresenceDetector() { // class constructor

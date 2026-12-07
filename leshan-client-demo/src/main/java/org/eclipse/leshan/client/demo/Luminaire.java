@@ -72,8 +72,6 @@ public class Luminaire extends BaseInstanceEnabler {
     // Add state variables for the user interface.
     
     public Luminaire() {
-	
-    	
 	// FILLED IN --------------------------------------------------
     	
     	// initializing state variables for user interface
@@ -89,15 +87,14 @@ public class Luminaire extends BaseInstanceEnabler {
     	
     	guiFrame.setLayout(new GridLayout(2, 1));
     	
-    	
+    	// adding the labels to the frame
     	guiFrame.add(powerLabel);
     	guiFrame.add(dimLabel);
+		// resizing the window
     	guiFrame.setSize(300, 120);
-    	EventQueue.invokeLater(() -> guiFrame.setVisible(true));
-    	
-    	
-    	
-    	
+
+		// make the window visible to the user
+    	EventQueue.invokeLater(() -> guiFrame.setVisible(true));    	
     // -------------------------------------------------------------
 
     }
@@ -161,17 +158,19 @@ public class Luminaire extends BaseInstanceEnabler {
 
 	    // FILLED IN -----------------------
 	    
-	    // RoomControl has changed the power, updating UI labels
+	    // RoomControl has changed the power, we therefore need to update the UI power label
 	    
 	    // The state update of the user interface elements is left to Swing thread, and not to the network thread
 	    // who receives and handle the CoAP write request.
 	    
-	    // This because Swing is not thread safe : If we changed the label here while the Swing
+	    // This because Swing is not thread safe : if we changed the label here while the Swing
 	    // thread was drawing it, the window could show a wrong or outdated value.
 	    
+		// update the label indicating power state
 	    EventQueue.invokeLater(() -> powerLabel.setText("Power: " + (value ? "ON" : "OFF")));
 	    
 	    // ---------------------------------
+		// for notify behaviour
 	    fireResourceChange(RES_POWER);
 	}
     }
@@ -196,11 +195,12 @@ public class Luminaire extends BaseInstanceEnabler {
 	    
 	    // FILLED IN ---------------------------------
 	    
-	    // RoomControl has changed the dim level, updating UI
+	    // RoomControl has changed the dim level, we therefore need to update the UI dim level
 	    
 	    EventQueue.invokeLater(() -> dimLabel.setText("Dim level: " + value + "%"));
 	    
 	    // --------------------------------------------
+		// for notify behaviour
 	    fireResourceChange(RES_DIM_LEVEL);
 	}
     }

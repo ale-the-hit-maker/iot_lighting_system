@@ -37,15 +37,11 @@ public class RoomControl {
     // FILLED IN -----------------------------------------------
    
     // Declare variables to keep track of the state of the room.
-    
-    // Peak power of each registered luminaire
-    private static Map<String, Integer> peakPowerMap;
-    // Sum of the peak power of all registered luminaires
-    private static int maxPeakRoomPower;
-    // Power limit set by demand response, -1 if not received yet
-    private static int allowedPower;
-    // Presence detected value
-    private static boolean presence;
+
+    private static Map<String, Integer> peakPowerMap; // peak power of each registered luminaire
+    private static int maxPeakRoomPower; // sum of the peak power of all registered luminaires
+    private static int allowedPower; // power limit set by demand response, -1 if not received yet
+    private static boolean presence; // presence detected value
     
     // ---------------------------------------------------------
     
@@ -56,40 +52,39 @@ public class RoomControl {
 	
 	// FILLED IN --------------------------------------
 		
-	// Initialize the state variables.
-	
+	// Initialize the state attributes
 		peakPowerMap = new HashMap<>();
 		maxPeakRoomPower = 0;
 		allowedPower = -1; 
 		presence = false;
-	
-	
 	// ------------------------------------------------
 
     }
 
     // FILLED IN -------------------------------------
-    // Suggested support methods:
-    //
-    
+
+    // SUPPORT METHODS    
     private static int calculateDimLevel() {
     	
-    	// If we haven't received yet an energetic budget we can put the dim level to max
+    	// If we haven't received yet an energetic budget we put the dim level to max
     	// the case 'maxPeakRoomPower == 0' avoids dividing by zero in the operation below,
     	// when we don't have any device registered yet
-    	if (allowedPower < 0 || maxPeakRoomPower == 0) {
-            return 100;
+
+
+    	if (allowedPower < 0 || maxPeakRoomPower == 0) { // if the demandresponse power is less than 0 or the sum of the peak power of all luminaries is 0
+            return 100; // return 100% as dim level
         }
-    	// Calculate the dim level according to maximum room peak power and the allowed power stated by demandResponse
+    	// compute the dim level according to maximum room peak power and the allowed power stated by demandResponse
         return Math.min(100, allowedPower * 100 / maxPeakRoomPower);
     }
     
     private static void setDimAll() {
+		// Sets the right dim level to all the luminaries
     	
-    	int dimLevel = calculateDimLevel();
-        for (String endpoint : peakPowerMap.keySet()) {
+    	int dimLevel = calculateDimLevel(); // calculate new dim level
+        for (String endpoint : peakPowerMap.keySet()) { // for each registered luminary
         	
-        	// Get the registration (address included) of this luminaire, from its endpoint
+        	// get the registration (address included) of the current luminaire, from its endpoint
             Registration luminaire = lwServer.getRegistrationService().getByEndpoint(endpoint);
             if (luminaire != null) {
             	// writing dim level value on the corresponding resource
@@ -100,8 +95,10 @@ public class RoomControl {
     }
     
     private static void setPowerAll() {
-    	
-    	for (String endpoint : peakPowerMap.keySet()) {
+    	// sets new power state to all luminaries
+
+    	for (String endpoint : peakPowerMap.keySet()) { // for each registered luminary
+			// get the registration (address included) of the current luminaire, from its endpoint
             Registration luminaire = lwServer.getRegistrationService().getByEndpoint(endpoint);
             if (luminaire != null) {
             	// writing the power flag value on the corresponding resource
@@ -113,6 +110,7 @@ public class RoomControl {
     
     
     private static void showStatus() {
+		// print the room status for debugging and demo purposes
     	System.out.println("--- Room status ---");
         System.out.println("Presence: " + presence);
         System.out.println("Luminaires (W): " + peakPowerMap);
@@ -152,11 +150,11 @@ public class RoomControl {
 	  
 	    // Process the registration of a new Presence Detector.
 	    
-	    // Observe the presence state: the response contains its current value
+	    // Observe the presence state: in order to know the current value
 		try {
 		    ObserveResponse response = observe(registration, Constants.PRESENCE_DETECTOR_ID, 0, Constants.RES_PRESENCE);
-		    if (response != null && response.isSuccess()) {
-		        presence = (Boolean) ((LwM2mResource) response.getContent()).getValue();
+		    if (response != null && response.isSuccess()) { // if the observe went well the response contains already the current value of presence
+		        presence = (Boolean) ((LwM2mResource) response.getContent()).getValue(); // update current value of presence
 		    }   
 		} catch (Exception e) {
 		    System.out.println("Observe request failed for Presence Detector.");
@@ -172,10 +170,10 @@ public class RoomControl {
 
 	    // Process the registration of a new Luminaire.
 	    
-	    // Store the peak power: it cannot be read anymore after deregistration
-        int peakPower = readInteger(registration, Constants.LUMINAIRE_ID, 0, Constants.RES_PEAK_POWER);
-        peakPowerMap.put(registration.getEndpoint(), peakPower);
-        maxPeakRoomPower += peakPower;
+	    // Store the peak power in the Map
+        int peakPower = readInteger(registration, Constants.LUMINAIRE_ID, 0, Constants.RES_PEAK_POWER); // read value
+        peakPowerMap.put(registration.getEndpoint(), peakPower); // register in Map
+        maxPeakRoomPower += peakPower; // update the PeakRoomPower attribute (sum of all the peak powers of the registered luminaries)
 
 	    // ------------------------------------------------------------
         }
@@ -189,10 +187,10 @@ public class RoomControl {
         }
 
         // The new device may change the state of all luminaires.
-        // The dim level goes first, so they never switch on above the limit.
-        setDimAll();
-        setPowerAll();
-        showStatus();
+        // The dim level goes first so they never switch on above the limit.
+        setDimAll(); // update dim levels
+        setPowerAll(); // switch on the new luminarie if there's someone in the room
+        showStatus(); // print the new room status
         
     }
     
@@ -206,11 +204,11 @@ public class RoomControl {
     	
 	// remove() returns null if the device was not a luminaire
     Integer peakPower = peakPowerMap.remove(registration.getEndpoint());
-    if (peakPower != null) {
-        maxPeakRoomPower -= peakPower;
+    if (peakPower != null) { // if device was a luminaire
+        maxPeakRoomPower -= peakPower; // detract the luminarie power from the total
         // Fewer luminaires share the allowed power
-        setDimAll();
-        showStatus();
+        setDimAll(); // update dim levels
+        showStatus(); // print the new room status
     }
     		
     	
@@ -228,21 +226,21 @@ public class RoomControl {
 	    // When the registration and observation are known,
 	    // process the value contained in the response.
 	    
-	    	// Presence changed: switch all luminaires on or off
+	    	// presence changed: switch all luminaires on or off accordingly
 	        LwM2mPath path = observation.getPath();
 	        if (path.getObjectId() == Constants.PRESENCE_DETECTOR_ID
-	                && path.getResourceId() == Constants.RES_PRESENCE) {
-	            presence = (Boolean) ((LwM2mResource) response.getContent()).getValue();
-	            setPowerAll();
-	            showStatus();
+	                && path.getResourceId() == Constants.RES_PRESENCE) { // if the observed resource is the presence detector and has the info of presence
+	            presence = (Boolean) ((LwM2mResource) response.getContent()).getValue(); // update current presence value
+	            setPowerAll(); // update power of luminaries
+	            showStatus(); // print the new room status
 	        }   
 	            
 	        // Power limit changed: dim all luminaires (-1 means another resource changed)
-	        int newPowerBudget = observedDemandResponse(observation, response);
+	        int newPowerBudget = observedDemandResponse(observation, response); // get new power budget
 	        if (newPowerBudget != -1) {
-	            allowedPower = newPowerBudget;
-	            setDimAll();
-	            showStatus();
+	            allowedPower = newPowerBudget; // update current allowed power accordingly
+	            setDimAll(); // update the dim level of the luminaries
+	            showStatus(); // print the new room status
 	        }  
         
         // ------------------------------------------------------------
