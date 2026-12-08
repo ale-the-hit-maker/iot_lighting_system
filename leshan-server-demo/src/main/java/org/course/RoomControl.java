@@ -71,11 +71,12 @@ public class RoomControl {
     	// when we don't have any device registered yet
 
 
-    	if (allowedPower < 0 || maxPeakRoomPower == 0) { // if the demandresponse power is less than 0 or the sum of the peak power of all luminaries is 0
+    	if (allowedPower < 0 || maxPeakRoomPower <= 0) { // if the demandresponse power is less than 0 or the sum of the peak power of all luminaries is less than 0
             return 100; // return 100% as dim level
         }
-    	// compute the dim level according to maximum room peak power and the allowed power stated by demandResponse
-        return Math.min(100, allowedPower * 100 / maxPeakRoomPower);
+		// compute the dim level according to maximum room peak power and the allowed power stated by demandResponse
+		long dim = (long) allowedPower * 100 / maxPeakRoomPower; // long in order to prevent overflow
+		return (int) Math.max(0, Math.min(100, dim)); // always within [0-100]
     }
     
     private static void setDimAll() {
@@ -140,11 +141,10 @@ public class RoomControl {
     public synchronized static void handleRegistration(Registration registration)
     {
         // Check which objects are available.
-        Map<Integer,org.eclipse.leshan.core.LwM2m.Version> supportedObject =
-	    registration.getSupportedObject();
+        Map<Integer,org.eclipse.leshan.core.LwM2m.Version> supportedObject = registration.getSupportedObject();
 
         if (supportedObject.get(Constants.PRESENCE_DETECTOR_ID) != null) {
-	    System.out.println("Presence Detector");
+	    	System.out.println("Presence Detector");
 
 	    // FILLED IN -----------------------------------------------
 	  
@@ -164,14 +164,14 @@ public class RoomControl {
         }
 
         if (supportedObject.get(Constants.LUMINAIRE_ID) != null) {
-	    System.out.println("Luminaire");
+			System.out.println("Luminaire");
 
 	    // FILLED IN --------------------------------------------------
 
 	    // Process the registration of a new Luminaire.
 	    
 	    // Store the peak power in the Map
-        int peakPower = readInteger(registration, Constants.LUMINAIRE_ID, 0, Constants.RES_PEAK_POWER); // read value
+		int peakPower = Math.max(0, readInteger(registration, Constants.LUMINAIRE_ID, 0, Constants.RES_PEAK_POWER)); // read peakPower value ignoring negative numbers
         peakPowerMap.put(registration.getEndpoint(), peakPower); // register in Map
         maxPeakRoomPower += peakPower; // update the PeakRoomPower attribute (sum of all the peak powers of the registered luminaries)
 
